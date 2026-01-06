@@ -1,0 +1,22 @@
+{
+  "name": "PartnerDuplicationAzureBlobSinkDataset",
+  "type": "Dataset",
+  "properties": {
+    "description": "Partner duplication data in Azure Blob Storage (JSON format for RAG)",
+    "linkedServiceName": {
+      "referenceName": "AzureBlobStorageRAGSource",
+      "type": "LinkedServiceReference"
+    },
+    "annotations": [],
+    "type": "Json",
+    "typeProperties": {
+      "location": {
+        "type": "AzureBlobStorageLocation",
+        "container": "pbi-rag-sources",
+        "folderPath": "partner-duplication",
+        "fileName": "PartnerDuplication_@{formatDateTime(utcnow(), 'yyyy-MM-dd_HHmmss')}.json"
+      },
+      "encodingName": "utf-8"
+    }
+  }
+}

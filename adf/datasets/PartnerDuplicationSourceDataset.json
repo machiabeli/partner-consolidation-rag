@@ -1,0 +1,147 @@
+{
+  "name": "PartnerDuplicationSourceDataset",
+  "type": "Dataset",
+  "properties": {
+    "description": "Partner duplication data from TS_PARTNER_PROFILE_WORKPLAN_VW",
+    "linkedServiceName": {
+      "referenceName": "TlinkProdOnPremSQL",
+      "type": "LinkedServiceReference"
+    },
+    "annotations": [],
+    "type": "SqlServerTable",
+    "typeProperties": {
+      "schema": "dbo",
+      "table": "TS_PARTNER_PROFILE_WORKPLAN_VW"
+    },
+    "structure": [
+      {
+        "name": "CPP_ID",
+        "type": "Int32"
+      },
+      {
+        "name": "CPP_NAME",
+        "type": "String"
+      },
+      {
+        "name": "AKA",
+        "type": "String"
+      },
+      {
+        "name": "BUSINESS_TYPE_ID",
+        "type": "Int32"
+      },
+      {
+        "name": "STATUS_ID",
+        "type": "Int32"
+      },
+      {
+        "name": "STATUS",
+        "type": "String"
+      },
+      {
+        "name": "BUSINESS_TYPE",
+        "type": "String"
+      },
+      {
+        "name": "EMAIL_ADDRESS",
+        "type": "String"
+      },
+      {
+        "name": "WEB_ADDRESS",
+        "type": "String"
+      },
+      {
+        "name": "TAX_ID",
+        "type": "String"
+      },
+      {
+        "name": "MAIN_PHONE",
+        "type": "String"
+      },
+      {
+        "name": "MAIN_FAX",
+        "type": "String"
+      },
+      {
+        "name": "TOLL_PHONE",
+        "type": "String"
+      },
+      {
+        "name": "ROL_ID",
+        "type": "Int32"
+      },
+      {
+        "name": "CITY",
+        "type": "String"
+      },
+      {
+        "name": "STATE",
+        "type": "String"
+      },
+      {
+        "name": "COUNTRY",
+        "type": "String"
+      },
+      {
+        "name": "TRACE_ID",
+        "type": "String"
+      },
+      {
+        "name": "CREATE_DATE",
+        "type": "DateTime"
+      },
+      {
+        "name": "CREATED_USER",
+        "type": "Int32"
+      },
+      {
+        "name": "EFFECTIVE_DATE",
+        "type": "DateTime"
+      },
+      {
+        "name": "EXPIRATION_DATE",
+        "type": "DateTime"
+      },
+      {
+        "name": "LAST_ACTIVITY",
+        "type": "DateTime"
+      },
+      {
+        "name": "INDUSTRY_CLASS",
+        "type": "String"
+      },
+      {
+        "name": "ADDRESS_ID",
+        "type": "Int32"
+      },
+      {
+        "name": "SED_IND",
+        "type": "String"
+      },
+      {
+        "name": "SED_RECEIVE_DATE",
+        "type": "DateTime"
+      },
+      {
+        "name": "SED_EXPIRE_DATE",
+        "type": "DateTime"
+      },
+      {
+        "name": "OVERRIDE_DUPE_DETECTION_FLAG",
+        "type": "String"
+      },
+      {
+        "name": "OVERRIDE_DUPE_DETECTION_USER",
+        "type": "String"
+      },
+      {
+        "name": "OVERRIDE_DUPE_DETECTION_TIME",
+        "type": "DateTime"
+      },
+      {
+        "name": "COMPANY_ID",
+        "type": "Int32"
+      }
+    ]
+  }
+}

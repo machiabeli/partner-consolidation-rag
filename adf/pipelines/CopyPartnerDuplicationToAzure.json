@@ -1,0 +1,102 @@
+{
+  "name": "CopyPartnerDuplicationToAzure",
+  "properties": {
+    "description": "Copy partner duplication data from on-prem tlink_prod to Azure Blob Storage for RAG processing",
+    "activities": [
+      {
+        "name": "CopyPartnerDuplicationData",
+        "type": "Copy",
+        "dependsOn": [],
+        "policy": {
+          "timeout": "7.00:00:00",
+          "retry": 3,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "userProperties": [],
+        "typeProperties": {
+          "source": {
+            "type": "SqlServerSource",
+            "sqlReaderQuery": "SELECT [CPP_ID], [CPP_NAME], [AKA], [BUSINESS_TYPE], [STATUS], [EMAIL_ADDRESS], [WEB_ADDRESS], [TAX_ID], [MAIN_PHONE], [MAIN_FAX], [TOLL_PHONE], [CITY], [STATE], [COUNTRY], [TRACE_ID], [CREATE_DATE], [EFFECTIVE_DATE], [EXPIRATION_DATE], [LAST_ACTIVITY], [INDUSTRY_CLASS], [ADDRESS_ID], [SED_IND], [SED_RECEIVE_DATE], [SED_EXPIRE_DATE], [OVERRIDE_DUPE_DETECTION_FLAG], [OVERRIDE_DUPE_DETECTION_USER], [OVERRIDE_DUPE_DETECTION_TIME], [COMPANY_ID] FROM [dbo].[TS_PARTNER_PROFILE_WORKPLAN_VW] WHERE COMPANY_ID IN (1, 2) AND STATUS IN ('Active', 'New', 'Proposed')",
+            "queryTimeout": "02:00:00",
+            "partitionOption": "None"
+          },
+          "sink": {
+            "type": "JsonSink",
+            "storeSettings": {
+              "type": "AzureBlobStorageWriteSettings"
+            },
+            "formatSettings": {
+              "type": "JsonWriteSettings"
+            }
+          },
+          "enableStaging": false,
+          "enableSkipIncompatibleRow": true,
+          "skipErrorFile": {
+            "filePath": "pbi-rag-sources/partner-duplication/error_logs/",
+            "fileName": "PartnerDuplicationErrors_@{formatDateTime(utcnow(), 'yyyy-MM-dd_HHmmss')}.csv"
+          }
+        },
+        "inputs": [
+          {
+            "referenceName": "PartnerDuplicationSourceDataset",
+            "type": "DatasetReference"
+          }
+        ],
+        "outputs": [
+          {
+            "referenceName": "PartnerDuplicationAzureBlobSinkDataset",
+            "type": "DatasetReference"
+          }
+        ]
+      },
+      {
+        "name": "NotifyOnSuccess",
+        "type": "WebActivity",
+        "dependsOn": [
+          {
+            "activity": "CopyPartnerDuplicationData",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "policy": {
+          "timeout": "7.00:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "userProperties": [],
+        "typeProperties": {
+          "url": "@pipeline().parameters.webhookUrl",
+          "method": "POST",
+          "headers": {
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "status": "SUCCESS",
+            "pipeline": "CopyPartnerDuplicationToAzure",
+            "timestamp": "@utcnow()",
+            "message": "Partner duplication data successfully copied to Azure",
+            "outputPath": "@concat('pbi-rag-sources/partner-duplication/PartnerDuplication_', formatDateTime(utcnow(), 'yyyy-MM-dd_HHmmss'), '.json')"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "webhookUrl": {
+        "type": "string",
+        "defaultValue": "https://hook.integromat.com/xxx"
+      }
+    },
+    "annotations": [
+      "RAG",
+      "Partner Consolidation",
+      "Data Copy"
+    ],
+    "lastPublishTime": "2026-01-06T00:00:00Z"
+  }
+}

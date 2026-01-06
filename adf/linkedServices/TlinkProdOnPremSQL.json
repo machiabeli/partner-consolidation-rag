@@ -1,0 +1,20 @@
+{
+  "name": "TlinkProdOnPremSQL",
+  "type": "LinkedService",
+  "properties": {
+    "type": "SqlServer",
+    "description": "On-premises SQL Server (tpd) via Integration Runtime",
+    "annotations": [],
+    "connectVia": {
+      "referenceName": "SelfHostedIR",
+      "type": "IntegrationRuntimeReference"
+    },
+    "typeProperties": {
+      "server": "tpd",
+      "database": "tlink_prod",
+      "authenticationType": "Windows",
+      "userName": null,
+      "encryptedCredential": null
+    }
+  }
+}

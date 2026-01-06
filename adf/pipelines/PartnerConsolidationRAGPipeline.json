@@ -1,0 +1,258 @@
+{
+  "name": "PartnerConsolidationRAGPipeline",
+  "properties": {
+    "description": "End-to-end partner consolidation: Copy from on-prem → Azure → Run RAG → Execute consolidations",
+    "activities": [
+      {
+        "name": "CopyPartnerDataToAzure",
+        "type": "ExecutePipeline",
+        "dependsOn": [],
+        "userProperties": [],
+        "typeProperties": {
+          "pipeline": {
+            "referenceName": "CopyPartnerDuplicationToAzure",
+            "type": "PipelineReference"
+          },
+          "waitOnCompletion": true,
+          "parameters": {
+            "webhookUrl": "@pipeline().parameters.webhookUrl"
+          }
+        }
+      },
+      {
+        "name": "WaitForDataCopy",
+        "type": "Wait",
+        "dependsOn": [
+          {
+            "activity": "CopyPartnerDataToAzure",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "userProperties": [],
+        "typeProperties": {
+          "waitTimeInSeconds": 30
+        }
+      },
+      {
+        "name": "RunPartnerRAGAnalysis",
+        "type": "ExecuteDataFlow",
+        "dependsOn": [
+          {
+            "activity": "WaitForDataCopy",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "policy": {
+          "timeout": "1.00:00:00",
+          "retry": 1,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "userProperties": [],
+        "typeProperties": {
+          "dataflow": {
+            "referenceName": "PartnerConsolidationRAGDataFlow",
+            "type": "DataFlowReference"
+          },
+          "staging": {
+            "linkedService": {
+              "referenceName": "AzureBlobStorageRAGSource",
+              "type": "LinkedServiceReference"
+            },
+            "folderPath": "pbi-rag-sources/staging"
+          },
+          "integrationRuntime": {
+            "referenceName": "AutoResolveIntegrationRuntime",
+            "type": "IntegrationRuntimeReference"
+          },
+          "traceLevel": "Fine",
+          "cacheSinkProperties": {
+            "enabled": true
+          }
+        }
+      },
+      {
+        "name": "LoadConsolidationPlanToSQL",
+        "type": "Copy",
+        "dependsOn": [
+          {
+            "activity": "RunPartnerRAGAnalysis",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "policy": {
+          "timeout": "7.00:00:00",
+          "retry": 2,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "userProperties": [],
+        "typeProperties": {
+          "source": {
+            "type": "JsonSource",
+            "storeSettings": {
+              "type": "AzureBlobStorageReadSettings",
+              "recursive": true,
+              "enablePartitionDiscovery": false
+            },
+            "formatSettings": {
+              "type": "JsonReadSettings"
+            }
+          },
+          "sink": {
+            "type": "SqlServerSink",
+            "preCopyScript": "TRUNCATE TABLE PARTNER_CONSOLIDATION_STAGING",
+            "writeBehavior": "insert",
+            "sqlWriterUseTableLock": true
+          },
+          "enableStaging": false
+        },
+        "inputs": [
+          {
+            "referenceName": "PartnerConsolidationPlanDataset",
+            "type": "DatasetReference"
+          }
+        ],
+        "outputs": [
+          {
+            "referenceName": "PartnerConsolidationStagingDataset",
+            "type": "DatasetReference"
+          }
+        ]
+      },
+      {
+        "name": "ExecuteConsolidationStoredProcedure",
+        "type": "SqlServerStoredProcedure",
+        "dependsOn": [
+          {
+            "activity": "LoadConsolidationPlanToSQL",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "policy": {
+          "timeout": "0.12:30:00",
+          "retry": 1,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "userProperties": [],
+        "typeProperties": {
+          "storedProcedureName": "[dbo].[sp_ExecutePartnerConsolidation]",
+          "storedProcedureParameters": {
+            "ExecutedBy": {
+              "value": "ADF_Pipeline",
+              "type": "String"
+            },
+            "DryRun": {
+              "value": "@pipeline().parameters.dryRun",
+              "type": "Boolean"
+            }
+          }
+        },
+        "linkedServiceName": {
+          "referenceName": "TlinkProdOnPremSQL",
+          "type": "LinkedServiceReference"
+        }
+      },
+      {
+        "name": "SendCompletionNotification",
+        "type": "WebActivity",
+        "dependsOn": [
+          {
+            "activity": "ExecuteConsolidationStoredProcedure",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "policy": {
+          "timeout": "7.00:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "userProperties": [],
+        "typeProperties": {
+          "url": "@pipeline().parameters.webhookUrl",
+          "method": "POST",
+          "headers": {
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "status": "PIPELINE_COMPLETE",
+            "pipeline": "PartnerConsolidationRAGPipeline",
+            "timestamp": "@utcnow()",
+            "steps": [
+              "✅ Copied partner data from on-prem to Azure",
+              "✅ Ran semantic similarity RAG analysis",
+              "✅ Loaded consolidation plan to staging",
+              "✅ Executed partner consolidations",
+              "Next: Review PARTNER_CONSOLIDATION_AUDIT for results"
+            ]
+          }
+        }
+      },
+      {
+        "name": "HandleFailure",
+        "type": "WebActivity",
+        "dependsOn": [
+          {
+            "activity": "ExecuteConsolidationStoredProcedure",
+            "dependencyConditions": [
+              "Failed"
+            ]
+          }
+        ],
+        "policy": {
+          "timeout": "7.00:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "userProperties": [],
+        "typeProperties": {
+          "url": "@pipeline().parameters.webhookUrl",
+          "method": "POST",
+          "headers": {
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "status": "PIPELINE_FAILED",
+            "pipeline": "PartnerConsolidationRAGPipeline",
+            "timestamp": "@utcnow()",
+            "error": "Check PARTNER_CONSOLIDATION_MAPPING.status = 'failed' for error details",
+            "action": "Manual review required"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "webhookUrl": {
+        "type": "string",
+        "defaultValue": "https://hook.integromat.com/xxx"
+      },
+      "dryRun": {
+        "type": "bool",
+        "defaultValue": true
+      }
+    },
+    "annotations": [
+      "RAG",
+      "Partner Consolidation",
+      "E2E Pipeline"
+    ]
+  }
+}

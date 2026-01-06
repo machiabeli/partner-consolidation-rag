@@ -1,0 +1,15 @@
+{
+  "name": "AzureBlobStorageRAGSource",
+  "type": "LinkedService",
+  "properties": {
+    "type": "AzureBlobStorage",
+    "description": "Azure Blob Storage for partner data (RAG source)",
+    "annotations": [],
+    "typeProperties": {
+      "connectionString": {
+        "type": "SecureString",
+        "value": "DefaultEndpointProtocol=https;AccountName=@{linkedService().storageAccountName};AccountKey=@{linkedService().storageAccountKey};EndpointSuffix=core.windows.net"
+      }
+    }
+  }
+}
